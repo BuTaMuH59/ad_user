@@ -257,7 +257,7 @@ $chkPwdDefault.Location = New-Object System.Drawing.Point(520, 62)
 $chkPwdDefault.Size = New-Object System.Drawing.Size(290, 24)
 $chkPwdDefault.Checked = $true
 
-$grpId.Controls.AddRange(@($lblSam, $txtSam, $btnSearch, $lblOuTarget, $txtOuTarget, $lblNewPwd, $txtNewPwd))
+$grpId.Controls.AddRange(@($lblSam, $txtSam, $btnSearch, $lblOuTarget, $txtOuTarget, $btnOuSelect, $lblNewPwd, $txtNewPwd, $chkPwdDefault))
 $form.Controls.Add($grpId)
 #endregion
 
