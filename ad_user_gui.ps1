@@ -172,9 +172,61 @@ $lblOuTarget = New-Object System.Windows.Forms.Label
 $lblOuTarget.Text = 'OU (для создания / перемещения):'
 $lblOuTarget.Location = New-Object System.Drawing.Point(16, 62)
 $lblOuTarget.Size = New-Object System.Drawing.Size(220, 24)
+
+$btnOuSelect = New-Object System.Windows.Forms.Button
+$btnOuSelect.Text = "📂"
+$btnOuSelect.Location = New-Object System.Drawing.Point(465, 60)
+$btnOuSelect.Size = New-Object System.Drawing.Size(30, 30)
+$btnOuSelect.Font = New-Object System.Drawing.Font('Segoe UI Symbol', 10)
+$btnOuSelect.BackColor = [System.Drawing.Color]::FromArgb(230, 240, 255)
+$btnOuSelect.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
+$btnOuSelect.Cursor = [System.Windows.Forms.Cursors]::Hand
+$btnOuSelect.Add_Click({
+    try {
+        $ous = Get-ADOrganizationalUnit -Filter * -Properties DistinguishedName | Sort-Object Name
+        if (-not $ous) {
+            Write-Log "Организационные подразделения не найдены."
+            return
+        }
+        $selectForm = New-Object System.Windows.Forms.Form
+        $selectForm.Text = "Выбор OU"
+        $selectForm.Size = New-Object System.Drawing.Size(450, 400)
+        $selectForm.StartPosition = 'CenterParent'
+
+        $listBox = New-Object System.Windows.Forms.ListBox
+        $listBox.Dock = [System.Windows.Forms.DockStyle]::Fill
+        $listBox.SelectionMode = [System.Windows.Forms.SelectionMode]::One
+        foreach ($ou in $ous) {
+            $listBox.Items.Add("$($ou.Name) — $($ou.DistinguishedName)")
+        }
+        $selectForm.Controls.Add($listBox)
+
+        $btnOk = New-Object System.Windows.Forms.Button
+        $btnOk.Text = "Выбрать"
+        $btnOk.Dock = [System.Windows.Forms.DockStyle]::Bottom
+        $btnOk.Height = 35
+        $btnOk.DialogResult = [System.Windows.Forms.DialogResult]::OK
+        $selectForm.Controls.Add($btnOk)
+
+        if ($selectForm.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
+            $selected = $listBox.SelectedItem
+            if ($selected) {
+                $parts = $selected.Split(' — ')
+                if ($parts.Count -ge 2) {
+                    $txtOuTarget.Text = $parts[1]
+                    Write-Log "Выбрана OU: $($parts[1])"
+                }
+            }
+        }
+        $selectForm.Dispose()
+    } catch {
+        Write-Log "Ошибка получения списка OU: $($_.Exception.Message)"
+    }
+})
+
 $txtOuTarget = New-Object System.Windows.Forms.TextBox
 $txtOuTarget.Location = New-Object System.Drawing.Point(240, 60)
-$txtOuTarget.Size = New-Object System.Drawing.Size(680, 24)
+$txtOuTarget.Size = New-Object System.Drawing.Size(220, 24)
 $txtOuTarget.Text = "OU=Users,$(Get-CurrentDomainDN)"
 
 $lblNewPwd = New-Object System.Windows.Forms.Label
