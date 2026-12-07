@@ -150,7 +150,6 @@ $btnSearch.Add_Click({
         $btnOk.Dock = [System.Windows.Forms.DockStyle]::Bottom
         $btnOk.Height = 35
         $btnOk.DialogResult = [System.Windows.Forms.DialogResult]::OK
-        $selectForm.AcceptButton = $btnOk
         $selectForm.Controls.Add($btnOk)
 
         if ($selectForm.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
@@ -169,7 +168,12 @@ $btnSearch.Add_Click({
     }
 })
 
-$grpId.Controls.AddRange(@($lblSam, $txtSam, $btnSearch, $lblOuTarget, $txtOuTarget, $lblNewPwd, $txtNewPwd, $chkPwdDefault))
+$lblOuTarget = New-Object System.Windows.Forms.Label
+$lblOuTarget.Text = 'OU (для создания / перемещения):'
+$lblOuTarget.Location = New-Object System.Drawing.Point(16, 62)
+$lblOuTarget.Size = New-Object System.Drawing.Size(220, 24)
+$txtOuTarget = New-Object System.Windows.Forms.TextBox
+$txtOuTarget.Location = New-Object System.Drawing.Point(240, 60)
 $txtOuTarget.Size = New-Object System.Drawing.Size(680, 24)
 $txtOuTarget.Text = "OU=Users,$(Get-CurrentDomainDN)"
 
@@ -188,7 +192,7 @@ $chkPwdDefault.Location = New-Object System.Drawing.Point(520, 62)
 $chkPwdDefault.Size = New-Object System.Drawing.Size(290, 24)
 $chkPwdDefault.Checked = $true
 
-$grpId.Controls.AddRange(@($lblSam, $txtSam, $lblOuTarget, $txtOuTarget, $lblNewPwd, $txtNewPwd, $chkPwdDefault))
+$grpId.Controls.AddRange(@($lblSam, $txtSam, $btnSearch, $lblOuTarget, $txtOuTarget, $lblNewPwd, $txtNewPwd, $chkPwdDefault))
 $form.Controls.Add($grpId)
 #endregion
 
@@ -417,7 +421,7 @@ $chkCopyReplace.Text = 'Заменить текущие группы (иначе
 $chkCopyReplace.Location = New-Object System.Drawing.Point(690, 30)
 $chkCopyReplace.Size = New-Object System.Drawing.Size(240, 40)
 
-$grpCopy.Controls.AddRange(@($lblSrc, $txtSrc, $lblDst, $txtDst, $btnCopy, $chkCopyReplace))
+$grpCopy.Controls.AddRange(@($lblSrc, $txtSrc, $btnSearchSrc, $lblDst, $txtDst, $btnSearchDst, $btnCopy, $chkCopyReplace))
 $form.Controls.Add($grpCopy)
 #endregion
 
@@ -504,7 +508,6 @@ $btnDisable.Add_Click({
     }
     if ($results -is [System.Array] -and $results.Count -gt 1) {
         $names = @($results | ForEach-Object { $_.SamAccountName + ' (' + $_.Name + ')' })
-        $msg = "Найдено несколько пользователей:`n" + ($names -join "`n") + "`n`nУкажите точный логин (sAMAccountName) в поле."
         Write-Log "Ошибка: найдено несколько совпадений. Уточните логин."
         return
     }
