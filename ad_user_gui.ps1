@@ -99,7 +99,7 @@ $form.MinimumSize = New-Object System.Drawing.Size(900, 640)
 $grpId = New-Object System.Windows.Forms.GroupBox
 $grpId.Text = '1. Целевой пользователь (для кнопок 2-6) / исходный для копирования прав'
 $grpId.Location = New-Object System.Drawing.Point(12, 12)
-$grpId.Size = New-Object System.Drawing.Size(940, 130)
+$grpId.Size = New-Object System.Drawing.Size(940, 150)
 
 $lblSam = New-Object System.Windows.Forms.Label
 $lblSam.Text = 'Логин (sAMAccountName) или часть имени/фамилии для поиска:'
