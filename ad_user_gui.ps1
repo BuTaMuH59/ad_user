@@ -93,7 +93,7 @@ $form = New-Object System.Windows.Forms.Form
 $form.Text = 'AD User Manager  (Server: Windows Server 2022 Std)'
 $form.Size = New-Object System.Drawing.Size(980, 760)
 $form.StartPosition = 'CenterScreen'
-$form.MinimumSize = New-Object System.Drawing.Size(900, 640)
+$form.MaximumSize = New-Object System.Drawing.Size(980, 760)
 
 #region Общие поля (учётная запись)
 $grpId = New-Object System.Windows.Forms.GroupBox
