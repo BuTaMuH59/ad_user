@@ -242,7 +242,7 @@ $grpActions.Location = New-Object System.Drawing.Point(12, 278)
 $grpActions.Size = New-Object System.Drawing.Size(940, 150)
 
 $btnDisable = New-Object System.Windows.Forms.Button
-$btnDisable.Text = '2. Заблокировать и переместить в OU (поиск по имени)'
+$btnDisable.Text = '2. Заблокировать пользователя (поиск по имени)'
 $btnDisable.Location = New-Object System.Drawing.Point(16, 28)
 $btnDisable.Size = New-Object System.Drawing.Size(290, 44)
 $btnDisable.BackColor = [System.Drawing.Color]::FromArgb(235, 215, 215)
@@ -507,21 +507,13 @@ $btnDisable.Add_Click({
         return
     }
     if ($results -is [System.Array] -and $results.Count -gt 1) {
-        $names = @($results | ForEach-Object { $_.SamAccountName + ' (' + $_.Name + ')' })
         Write-Log "Ошибка: найдено несколько совпадений. Уточните логин."
         return
     }
     $u = $results
-    $ou = Resolve-OU $txtOuTarget.Text
     try {
         Disable-ADAccount -Identity $u -ErrorAction Stop
         Write-Log "Пользователь '$($u.SamAccountName)' заблокирован (отключён)."
-        if ($ou) {
-            Move-ADObject -Identity $u -TargetPath $ou -ErrorAction Stop
-            Write-Log "Перемещён в: $ou"
-        } else {
-            Write-Log 'OU не указана — перемещение пропущено.'
-        }
     } catch {
         Write-Log "Ошибка блокировки '$($u.SamAccountName)': $($_.Exception.Message)"
     }
