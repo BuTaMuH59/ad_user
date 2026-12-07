@@ -73,8 +73,19 @@ function Resolve-OU {
 function Find-User {
     param([string]$Identity)
     if ([string]::IsNullOrWhiteSpace($Identity)) { return $null }
-    try { return Get-ADUser -Identity $Identity.Trim() -Properties MemberOf, Enabled -ErrorAction Stop }
-    catch { return $null }
+    $term = $Identity.Trim()
+    # Если введено точное имя учётки (sAMAccountName) — ищем напрямую
+    if ($term -match '^[a-zA-Z0-9._-]+$') {
+        try { return Get-ADUser -Identity $term -Properties MemberOf, Enabled -ErrorAction Stop }
+        catch { return $null }
+    }
+    # Иначе ищем по части имени/фамилии (DisplayName, GivenName, Surname)
+    try {
+        $results = Get-ADUser -Filter "(DisplayName -like '*$term*') -or (GivenName -like '*$term*') -or (Surname -like '*$term*')" -Properties MemberOf, Enabled -ErrorAction Stop
+        return $results
+    } catch {
+        return $null
+    }
 }
 #endregion
 
@@ -91,7 +102,7 @@ $grpId.Location = New-Object System.Drawing.Point(12, 12)
 $grpId.Size = New-Object System.Drawing.Size(940, 130)
 
 $lblSam = New-Object System.Windows.Forms.Label
-$lblSam.Text = 'Логин (sAMAccountName):'
+$lblSam.Text = 'Логин (sAMAccountName) или часть имени/фамилии для поиска:'
 $lblSam.Location = New-Object System.Drawing.Point(16, 30)
 $lblSam.Size = New-Object System.Drawing.Size(220, 24)
 $txtSam = New-Object System.Windows.Forms.TextBox
@@ -172,25 +183,25 @@ $grpActions.Location = New-Object System.Drawing.Point(12, 278)
 $grpActions.Size = New-Object System.Drawing.Size(940, 150)
 
 $btnDisable = New-Object System.Windows.Forms.Button
-$btnDisable.Text = '2. Заблокировать и переместить в OU'
+$btnDisable.Text = '2. Заблокировать и переместить в OU (поиск по имени)'
 $btnDisable.Location = New-Object System.Drawing.Point(16, 28)
 $btnDisable.Size = New-Object System.Drawing.Size(290, 44)
 $btnDisable.BackColor = [System.Drawing.Color]::FromArgb(235, 215, 215)
 
 $btnEnable = New-Object System.Windows.Forms.Button
-$btnEnable.Text = '3. Разблокировать пользователя'
+$btnEnable.Text = '3. Разблокировать пользователя (поиск по имени)'
 $btnEnable.Location = New-Object System.Drawing.Point(316, 28)
 $btnEnable.Size = New-Object System.Drawing.Size(290, 44)
 $btnEnable.BackColor = [System.Drawing.Color]::FromArgb(215, 225, 235)
 
 $btnDelete = New-Object System.Windows.Forms.Button
-$btnDelete.Text = '4. Удалить пользователя'
+$btnDelete.Text = '4. Удалить пользователя (поиск по имени)'
 $btnDelete.Location = New-Object System.Drawing.Point(616, 28)
 $btnDelete.Size = New-Object System.Drawing.Size(290, 44)
 $btnDelete.BackColor = [System.Drawing.Color]::FromArgb(235, 225, 215)
 
 $btnSetPwd = New-Object System.Windows.Forms.Button
-$btnSetPwd.Text = '6. Сменить пароль'
+$btnSetPwd.Text = '6. Сменить пароль (поиск по имени)'
 $btnSetPwd.Location = New-Object System.Drawing.Point(16, 82)
 $btnSetPwd.Size = New-Object System.Drawing.Size(290, 44)
 $btnSetPwd.BackColor = [System.Drawing.Color]::FromArgb(225, 235, 215)
@@ -233,7 +244,7 @@ $txtDst.Location = New-Object System.Drawing.Point(240, 60)
 $txtDst.Size = New-Object System.Drawing.Size(260, 24)
 
 $btnCopy = New-Object System.Windows.Forms.Button
-$btnCopy.Text = '5. Скопировать права'
+$btnCopy.Text = '5. Скопировать права (поиск по имени)'
 $btnCopy.Location = New-Object System.Drawing.Point(520, 26)
 $btnCopy.Size = New-Object System.Drawing.Size(160, 58)
 $btnCopy.BackColor = [System.Drawing.Color]::FromArgb(215, 230, 240)
@@ -318,91 +329,161 @@ $btnCreate.Add_Click({
 })
 
 $btnDisable.Add_Click({
-    $sam = $txtSam.Text.Trim()
+    $term = $txtSam.Text.Trim()
+    if ([string]::IsNullOrWhiteSpace($term)) {
+        Write-Log "Ошибка: введите логин или часть имени для поиска."
+        return
+    }
+    $results = Find-User $term
+    if (-not $results) {
+        Write-Log "Ошибка: пользователь '$term' не найден."
+        return
+    }
+    if ($results -is [System.Array] -and $results.Count -gt 1) {
+        $names = @($results | ForEach-Object { $_.SamAccountName + ' (' + $_.Name + ')' })
+        $msg = "Найдено несколько пользователей:`n" + ($names -join "`n") + "`n`nУкажите точный логин (sAMAccountName) в поле."
+        Write-Log "Ошибка: найдено несколько совпадений. Уточните логин."
+        return
+    }
+    $u = $results
     $ou = Resolve-OU $txtOuTarget.Text
-    $u = Find-User $sam
-    if (-not $u) { Write-Log "Ошибка: пользователь '$sam' не найден."; return }
     try {
         Disable-ADAccount -Identity $u -ErrorAction Stop
-        Write-Log "Пользователь '$sam' заблокирован (отключён)."
+        Write-Log "Пользователь '$($u.SamAccountName)' заблокирован (отключён)."
         if ($ou) {
             Move-ADObject -Identity $u -TargetPath $ou -ErrorAction Stop
             Write-Log "Перемещён в: $ou"
         } else {
-            Write-Log 'OU не указана - перемещение пропущено.'
+            Write-Log 'OU не указана — перемещение пропущено.'
         }
     } catch {
-        Write-Log "Ошибка блокировки '$sam': $($_.Exception.Message)"
+        Write-Log "Ошибка блокировки '$($u.SamAccountName)': $($_.Exception.Message)"
     }
 })
 
 $btnEnable.Add_Click({
-    $sam = $txtSam.Text.Trim()
-    $u = Find-User $sam
-    if (-not $u) { Write-Log "Ошибка: пользователь '$sam' не найден."; return }
+    $term = $txtSam.Text.Trim()
+    if ([string]::IsNullOrWhiteSpace($term)) {
+        Write-Log "Ошибка: введите логин или часть имени для поиска."
+        return
+    }
+    $results = Find-User $term
+    if (-not $results) {
+        Write-Log "Ошибка: пользователь '$term' не найден."
+        return
+    }
+    if ($results -is [System.Array] -and $results.Count -gt 1) {
+        Write-Log "Ошибка: найдено несколько совпадений. Уточните логин."
+        return
+    }
+    $u = $results
     try {
         Enable-ADAccount -Identity $u -ErrorAction Stop
-        Write-Log "Пользователь '$sam' разблокирован (включён)."
+        Write-Log "Пользователь '$($u.SamAccountName)' разблокирован (включён)."
     } catch {
-        Write-Log "Ошибка разблокировки '$sam': $($_.Exception.Message)"
+        Write-Log "Ошибка разблокировки '$($u.SamAccountName)': $($_.Exception.Message)"
     }
 })
 
 $btnDelete.Add_Click({
-    $sam = $txtSam.Text.Trim()
-    $u = Find-User $sam
-    if (-not $u) { Write-Log "Ошибка: пользователь '$sam' не найден."; return }
+    $term = $txtSam.Text.Trim()
+    if ([string]::IsNullOrWhiteSpace($term)) {
+        Write-Log "Ошибка: введите логин или часть имени для поиска."
+        return
+    }
+    $results = Find-User $term
+    if (-not $results) {
+        Write-Log "Ошибка: пользователь '$term' не найден."
+        return
+    }
+    if ($results -is [System.Array] -and $results.Count -gt 1) {
+        Write-Log "Ошибка: найдено несколько совпадений. Уточните логин."
+        return
+    }
+    $u = $results
     if ($chkConfirmDelete.Checked) {
         $q = [System.Windows.Forms.MessageBox]::Show(
-            "Удалить пользователя '$sam'?`n$($u.DistinguishedName)`n`nДействие необратимо.", 'AD User GUI',
+            "Удалить пользователя '$($u.SamAccountName)' (`n$($u.DistinguishedName))`n`nДействие необратимо.", 'AD User GUI',
             'YesNo', 'Warning')
-        if ($q -ne 'Yes') { Write-Log "Удаление '$sam' отменено."; return }
+        if ($q -ne 'Yes') { Write-Log "Удаление '$($u.SamAccountName)' отменено."; return }
     }
     try {
         Remove-ADUser -Identity $u -Confirm:$false -ErrorAction Stop
-        Write-Log "Пользователь '$sam' удалён."
+        Write-Log "Пользователь '$($u.SamAccountName)' удалён."
     } catch {
-        Write-Log "Ошибка удаления '$sam': $($_.Exception.Message)"
+        Write-Log "Ошибка удаления '$($u.SamAccountName)': $($_.Exception.Message)"
     }
 })
 
 $btnSetPwd.Add_Click({
-    $sam = $txtSam.Text.Trim()
-    $u = Find-User $sam
-    if (-not $u) { Write-Log "Ошибка: пользователь '$sam' не найден."; return }
+    $term = $txtSam.Text.Trim()
+    if ([string]::IsNullOrWhiteSpace($term)) {
+        Write-Log "Ошибка: введите логин или часть имени для поиска."
+        return
+    }
+    $results = Find-User $term
+    if (-not $results) {
+        Write-Log "Ошибка: пользователь '$term' не найден."
+        return
+    }
+    if ($results -is [System.Array] -and $results.Count -gt 1) {
+        Write-Log "Ошибка: найдено несколько совпадений. Уточните логин."
+        return
+    }
+    $u = $results
     try {
         if ($chkPwdDefault.Checked) {
             $pwd = [System.Web.Security.Membership]::GeneratePassword(16, 4)
             $sec = ConvertTo-SecureString $pwd -AsPlainText -Force
         } else {
             if ([string]::IsNullOrWhiteSpace($txtNewPwd.Text)) {
-                Write-Log "Ошибка: укажите пароль в блоке 1 или включите случайный пароль."
+                Write-Log "Ошибка: укажите пароль в поле или включите случайный пароль."
                 return
             }
             $sec = ConvertTo-SecureString $txtNewPwd.Text -AsPlainText -Force
             $pwd = $txtNewPwd.Text
         }
         Set-ADAccountPassword -Identity $u -Reset -NewPassword $sec -ErrorAction Stop
-        Write-Log "Пароль пользователя '$sam' изменён."
-        if ($chkPwdDefault.Checked) { Write-Log "НОВЫЙ ПАРОЛЬ для $sam : $pwd" }
+        Write-Log "Пароль пользователя '$($u.SamAccountName)' изменён."
+        if ($chkPwdDefault.Checked) { Write-Log "НОВЫЙ ПАРОЛЬ для $($u.SamAccountName) : $pwd" }
         try {
             Set-ADUser -Identity $u -ChangePasswordAtLogon $true -ErrorAction Stop
-            Write-Log "Установлен флаг 'сменить пароль при следующем входе' для '$sam'."
+            Write-Log "Установлен флаг 'сменить пароль при следующем входе' для '$($u.SamAccountName)'."
         } catch {
             Write-Log "Пароль сменён, но флаг смены при входе не установлен: $($_.Exception.Message)"
         }
     } catch {
-        Write-Log "Ошибка смены пароля '$sam': $($_.Exception.Message)"
+        Write-Log "Ошибка смены пароля '$($u.SamAccountName)': $($_.Exception.Message)"
     }
 })
 
 $btnCopy.Add_Click({
-    $srcName = $txtSrc.Text.Trim()
-    $dstName = $txtDst.Text.Trim()
-    $src = Find-User $srcName
-    $dst = Find-User $dstName
-    if (-not $src) { Write-Log "Ошибка: исходный пользователь '$srcName' не найден."; return }
-    if (-not $dst) { Write-Log "Ошибка: целевой пользователь '$dstName' не найден."; return }
+    $termSrc = $txtSrc.Text.Trim()
+    $termDst = $txtDst.Text.Trim()
+    if ([string]::IsNullOrWhiteSpace($termSrc) -or [string]::IsNullOrWhiteSpace($termDst)) {
+        Write-Log "Ошибка: укажите логины обоих пользователей."
+        return
+    }
+    $srcResults = Find-User $termSrc
+    $dstResults = Find-User $termDst
+    if (-not $srcResults) {
+        Write-Log "Ошибка: исходный пользователь '$termSrc' не найден."
+        return
+    }
+    if (-not $dstResults) {
+        Write-Log "Ошибка: целевой пользователь '$termDst' не найден."
+        return
+    }
+    if ($srcResults -is [System.Array] -and $srcResults.Count -gt 1) {
+        Write-Log "Ошибка: найдено несколько исходных пользователей. Уточните логин."
+        return
+    }
+    if ($dstResults -is [System.Array] -and $dstResults.Count -gt 1) {
+        Write-Log "Ошибка: найдено несколько целевых пользователей. Уточните логин."
+        return
+    }
+    $src = $srcResults
+    $dst = $dstResults
     try {
         $groups = @($src.MemberOf | Where-Object { $_ -notlike 'CN=Domain Users,*' })
         if ($chkCopyReplace.Checked) {
@@ -423,7 +504,7 @@ $btnCopy.Add_Click({
                 Write-Log "Не удалось добавить в $g : $($_.Exception.Message)"
             }
         }
-        Write-Log "Права скопированы: '$srcName' -> '$dstName'. Добавлено групп: $added."
+        Write-Log "Права скопированы: '$($src.SamAccountName)' -> '$($dst.SamAccountName)'. Добавлено групп: $added."
     } catch {
         Write-Log "Ошибка копирования прав: $($_.Exception.Message)"
     }
