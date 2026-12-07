@@ -229,6 +229,14 @@ $txtOuTarget.Location = New-Object System.Drawing.Point(240, 60)
 $txtOuTarget.Size = New-Object System.Drawing.Size(220, 24)
 $txtOuTarget.Text = "OU=Users,$(Get-CurrentDomainDN)"
 
+# Добавляем все элементы блока в группу
+$grpId.Controls.AddRange(@($lblSam, $txtSam, $btnSearch, $lblOuTarget, $txtOuTarget, $btnOuSelect, $lblNewPwd, $txtNewPwd, $chkPwdDefault))
+
+$txtOuTarget = New-Object System.Windows.Forms.TextBox
+$txtOuTarget.Location = New-Object System.Drawing.Point(240, 60)
+$txtOuTarget.Size = New-Object System.Drawing.Size(220, 24)
+$txtOuTarget.Text = "OU=Users,$(Get-CurrentDomainDN)"
+
 $lblNewPwd = New-Object System.Windows.Forms.Label
 $lblNewPwd.Text = 'Пароль (при создании / смене):'
 $lblNewPwd.Location = New-Object System.Drawing.Point(520, 30)
