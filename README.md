@@ -5,7 +5,7 @@
 
 ## Файлы
 
-- `ad_user_gui.ps1` — сам скрипт (PowerShell 5.1 + WinForms, кодировка UTF-8 с BOM). Автор: Алексей Новиков.
+- `ad_user_gui.ps1` — сам скрипт (PowerShell 5.1 + WinForms, кодировка UTF-8 с BOM).
 
 ## Требования
 
