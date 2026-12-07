@@ -288,7 +288,61 @@ $lblSrc.Location = New-Object System.Drawing.Point(16, 30)
 $lblSrc.Size = New-Object System.Drawing.Size(220, 24)
 $txtSrc = New-Object System.Windows.Forms.TextBox
 $txtSrc.Location = New-Object System.Drawing.Point(240, 28)
-$txtSrc.Size = New-Object System.Drawing.Size(260, 24)
+$txtSrc.Size = New-Object System.Drawing.Size(220, 24)
+
+$btnSearchSrc = New-Object System.Windows.Forms.Button
+$btnSearchSrc.Text = "🔍"
+$btnSearchSrc.Location = New-Object System.Drawing.Point(465, 26)
+$btnSearchSrc.Size = New-Object System.Drawing.Size(30, 30)
+$btnSearchSrc.Font = New-Object System.Drawing.Font('Segoe UI Symbol', 10)
+$btnSearchSrc.BackColor = [System.Drawing.Color]::FromArgb(230, 240, 255)
+$btnSearchSrc.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
+$btnSearchSrc.Cursor = [System.Windows.Forms.Cursors]::Hand
+$btnSearchSrc.Add_Click({
+    $term = $txtSrc.Text.Trim()
+    if ([string]::IsNullOrWhiteSpace($term)) {
+        Write-Log "Введите часть имени или логина для поиска."
+        return
+    }
+    $results = Find-User $term
+    if (-not $results) {
+        Write-Log "Пользователи по запросу '$term' не найдены."
+        return
+    }
+    if ($results -is [System.Array] -and $results.Count -gt 1) {
+        $selectForm = New-Object System.Windows.Forms.Form
+        $selectForm.Text = "Выбор пользователя (найдено: $($results.Count))"
+        $selectForm.Size = New-Object System.Drawing.Size(500, 400)
+        $selectForm.StartPosition = 'CenterParent'
+
+        $listBox = New-Object System.Windows.Forms.ListBox
+        $listBox.Dock = [System.Windows.Forms.DockStyle]::Fill
+        $listBox.SelectionMode = [System.Windows.Forms.SelectionMode]::One
+        foreach ($u in $results) {
+            $listBox.Items.Add("$($u.SamAccountName) — $($u.Name)")
+        }
+        $selectForm.Controls.Add($listBox)
+
+        $btnOk = New-Object System.Windows.Forms.Button
+        $btnOk.Text = "Выбрать"
+        $btnOk.Dock = [System.Windows.Forms.DockStyle]::Bottom
+        $btnOk.Height = 35
+        $btnOk.DialogResult = [System.Windows.Forms.DialogResult]::OK
+        $selectForm.Controls.Add($btnOk)
+
+        if ($selectForm.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
+            $selected = $listBox.SelectedItem
+            if ($selected) {
+                $sam = $selected.Split(' — ')[0]
+                $txtSrc.Text = $sam
+                Write-Log "Выбран пользователь: $sam"
+            }
+        }
+    } elseif ($results -isnot [System.Array]) {
+        $txtSrc.Text = $results.SamAccountName
+        Write-Log "Найден пользователь: $($results.SamAccountName)"
+    }
+})
 
 $lblDst = New-Object System.Windows.Forms.Label
 $lblDst.Text = 'Кому копировать (логин):'
@@ -296,7 +350,61 @@ $lblDst.Location = New-Object System.Drawing.Point(16, 62)
 $lblDst.Size = New-Object System.Drawing.Size(220, 24)
 $txtDst = New-Object System.Windows.Forms.TextBox
 $txtDst.Location = New-Object System.Drawing.Point(240, 60)
-$txtDst.Size = New-Object System.Drawing.Size(260, 24)
+$txtDst.Size = New-Object System.Drawing.Size(220, 24)
+
+$btnSearchDst = New-Object System.Windows.Forms.Button
+$btnSearchDst.Text = "🔍"
+$btnSearchDst.Location = New-Object System.Drawing.Point(465, 58)
+$btnSearchDst.Size = New-Object System.Drawing.Size(30, 30)
+$btnSearchDst.Font = New-Object System.Drawing.Font('Segoe UI Symbol', 10)
+$btnSearchDst.BackColor = [System.Drawing.Color]::FromArgb(230, 240, 255)
+$btnSearchDst.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
+$btnSearchDst.Cursor = [System.Windows.Forms.Cursors]::Hand
+$btnSearchDst.Add_Click({
+    $term = $txtDst.Text.Trim()
+    if ([string]::IsNullOrWhiteSpace($term)) {
+        Write-Log "Введите часть имени или логина для поиска."
+        return
+    }
+    $results = Find-User $term
+    if (-not $results) {
+        Write-Log "Пользователи по запросу '$term' не найдены."
+        return
+    }
+    if ($results -is [System.Array] -and $results.Count -gt 1) {
+        $selectForm = New-Object System.Windows.Forms.Form
+        $selectForm.Text = "Выбор пользователя (найдено: $($results.Count))"
+        $selectForm.Size = New-Object System.Drawing.Size(500, 400)
+        $selectForm.StartPosition = 'CenterParent'
+
+        $listBox = New-Object System.Windows.Forms.ListBox
+        $listBox.Dock = [System.Windows.Forms.DockStyle]::Fill
+        $listBox.SelectionMode = [System.Windows.Forms.SelectionMode]::One
+        foreach ($u in $results) {
+            $listBox.Items.Add("$($u.SamAccountName) — $($u.Name)")
+        }
+        $selectForm.Controls.Add($listBox)
+
+        $btnOk = New-Object System.Windows.Forms.Button
+        $btnOk.Text = "Выбрать"
+        $btnOk.Dock = [System.Windows.Forms.DockStyle]::Bottom
+        $btnOk.Height = 35
+        $btnOk.DialogResult = [System.Windows.Forms.DialogResult]::OK
+        $selectForm.Controls.Add($btnOk)
+
+        if ($selectForm.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
+            $selected = $listBox.SelectedItem
+            if ($selected) {
+                $sam = $selected.Split(' — ')[0]
+                $txtDst.Text = $sam
+                Write-Log "Выбран пользователь: $sam"
+            }
+        }
+    } elseif ($results -isnot [System.Array]) {
+        $txtDst.Text = $results.SamAccountName
+        Write-Log "Найден пользователь: $($results.SamAccountName)"
+    }
+})
 
 $btnCopy = New-Object System.Windows.Forms.Button
 $btnCopy.Text = '5. Скопировать права (поиск по имени)'
