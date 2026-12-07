@@ -41,7 +41,7 @@
 
 ## Запуск
 
-Двойной клик по `run_ad_user_gui.bat`, либо:
+Двойной клик по run_ad_user_gui.bat, либо под администратором:
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\sysadm\Desktop\Projects\ad_user\ad_user_gui.ps1"
 ```
