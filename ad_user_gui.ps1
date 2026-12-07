@@ -188,15 +188,17 @@ $btnOuSelect.Add_Click({
             Write-Log "Организационные подразделения не найдены."
             return
         }
+        
         $selectForm = New-Object System.Windows.Forms.Form
         $selectForm.Text = "Выбор OU"
-        $selectForm.Size = New-Object System.Drawing.Size(450, 400)
+        $selectForm.Size = New-Object System.Drawing.Size(500, 450)
         $selectForm.StartPosition = 'CenterParent'
 
         $listBox = New-Object System.Windows.Forms.ListBox
         $listBox.Dock = [System.Windows.Forms.DockStyle]::Fill
         $listBox.SelectionMode = [System.Windows.Forms.SelectionMode]::One
         foreach ($ou in $ous) {
+            # Отображаем читаемое имя, храним полный DN
             $listBox.Items.Add("$($ou.Name) — $($ou.DistinguishedName)")
         }
         $selectForm.Controls.Add($listBox)
@@ -209,12 +211,15 @@ $btnOuSelect.Add_Click({
         $selectForm.Controls.Add($btnOk)
 
         if ($selectForm.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
-            $selected = $listBox.SelectedItem
-            if ($selected) {
-                $parts = $selected.Split(' — ')
-                if ($parts.Count -ge 2) {
-                    $txtOuTarget.Text = $parts[1]
+            $selectedItem = $listBox.SelectedItem
+            if ($selectedItem) {
+                # Разделяем строку по разделителю " — "
+                $parts = $selectedItem -split ' — ', 2
+                if ($parts.Count -eq 2) {
+                    $txtOuTarget.Text = $parts[1].Trim()
                     Write-Log "Выбрана OU: $($parts[1])"
+                } else {
+                    Write-Log "Ошибка разбора выбранной OU."
                 }
             }
         }
