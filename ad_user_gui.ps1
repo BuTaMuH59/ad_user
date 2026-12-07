@@ -192,7 +192,7 @@ $chkPwdDefault.Location = New-Object System.Drawing.Point(520, 62)
 $chkPwdDefault.Size = New-Object System.Drawing.Size(290, 24)
 $chkPwdDefault.Checked = $true
 
-$grpId.Controls.AddRange(@($lblSam, $txtSam, $btnSearch, $lblOuTarget, $txtOuTarget, $lblNewPwd, $txtNewPwd, $chkPwdDefault))
+$grpId.Controls.AddRange(@($lblSam, $txtSam, $btnSearch, $lblOuTarget, $txtOuTarget, $lblNewPwd, $txtNewPwd))
 $form.Controls.Add($grpId)
 #endregion
 
@@ -266,7 +266,7 @@ $btnSetPwd.Size = New-Object System.Drawing.Size(290, 44)
 $btnSetPwd.BackColor = [System.Drawing.Color]::FromArgb(225, 235, 215)
 
 $lblPwdHint = New-Object System.Windows.Forms.Label
-$lblPwdHint.Text = 'Пароль берётся из поля в блоке 1 (или случайный, если отмечен чекбокс).'
+$lblPwdHint.Text = 'Пароль берётся из поля в блоке 1.'
 $lblPwdHint.Location = New-Object System.Drawing.Point(316, 92)
 $lblPwdHint.Size = New-Object System.Drawing.Size(420, 24)
 
